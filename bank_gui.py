@@ -8,7 +8,7 @@ DATA_FILE = "data.json"
 
 
 # ----------------------------------------------------------------------
-# Backend (your original logic, cleaned up so the UI can call it)
+# Backend (your logic and data keys: "Phone", "accountNo")
 # ----------------------------------------------------------------------
 class Bank:
     def __init__(self, filename=DATA_FILE):
@@ -30,13 +30,13 @@ class Bank:
         with open(self.filename, "w") as fs:
             fs.write(json.dumps(self.data))
 
-    def _generate_accountno(self):
-        existing = {u.get("accountNo.") for u in self.data}
+    def _generate_account(self):
+        existing = {u.get("accountNo") for u in self.data}
         while True:
-            digits = random.choices(string.digits, k=3)
+            digit = random.choices(string.digits, k=3)
             alpha = random.choices(string.ascii_letters, k=2)
-            special = random.choices("!@#$%^&*()", k=2)
-            acc = digits + alpha + special
+            special = random.choices("!@#$%^&*()_", k=1)
+            acc = digit + alpha + special
             random.shuffle(acc)
             acc = "".join(acc)
             if acc not in existing:
@@ -44,18 +44,18 @@ class Bank:
 
     def find_user(self, account_no, pin):
         for u in self.data:
-            if u.get("accountNo.") == account_no and str(u.get("pin")) == str(pin):
+            if u.get("accountNo") == account_no and str(u.get("pin")) == str(pin):
                 return u
         return None
 
-    def create_account(self, name, age, contact, email, pin):
+    def create_account(self, name, age, phone, email, pin):
         info = {
             "name": name,
             "age": age,
-            "contact": contact,
+            "Phone": phone,
             "email": email,
             "pin": pin,
-            "accountNo.": self._generate_accountno(),
+            "accountNo": self._generate_account(),
             "balance": 0,
         }
         self.data.append(info)
@@ -86,8 +86,8 @@ class BankApp(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title("Bank Management System")
-        self.geometry("520x500")
-        self.minsize(480, 460)
+        self.geometry("520x520")
+        self.minsize(480, 480)
         self.bank = Bank()
 
         style = ttk.Style(self)
@@ -159,15 +159,15 @@ class BankApp(tk.Tk):
         f = self._frame(nb, "Create")
         self.c_name = self._field(f, "Name", 0)
         self.c_age = self._field(f, "Age", 1)
-        self.c_contact = self._field(f, "Contact", 2)
-        self.c_email = self._field(f, "Email", 3)
+        self.c_phone = self._field(f, "Contact number", 2)
+        self.c_email = self._field(f, "Email ID", 3)
         self.c_pin = self._field(f, "4-digit PIN", 4, show="*")
         ttk.Button(f, text="Create Account", command=self._create).grid(row=5, column=0, columnspan=2, pady=16)
 
     def _create(self):
         name = self.c_name.get().strip()
         age = self.c_age.get().strip()
-        contact = self.c_contact.get().strip()
+        phone = self.c_phone.get().strip()
         email = self.c_email.get().strip()
         pin = self.c_pin.get().strip()
 
@@ -176,18 +176,18 @@ class BankApp(tk.Tk):
         if not age.isdigit():
             return messagebox.showerror("Error", "Age must be a number.")
         if int(age) < 18:
-            return messagebox.showerror("Error", "Bank account cannot be created (must be 18+).")
-        if not contact.isdigit():
-            return messagebox.showerror("Error", "Contact must be digits only.")
+            return messagebox.showerror("Error", "Bank account cannot be created (must be 18 or above).")
+        if not phone.isdigit():
+            return messagebox.showerror("Error", "Contact number must be digits only.")
         if "@" not in email:
             return messagebox.showerror("Error", "Enter a valid email.")
         if not self._valid_pin(pin):
             return messagebox.showerror("Error", "PIN must be exactly 4 digits.")
 
-        info = self.bank.create_account(name, int(age), int(contact), email, int(pin))
-        details = "\n".join(f"{k} : {v}" for k, v in info.items())
-        messagebox.showinfo("Account Created Successfully", details)
-        self._clear(self.c_name, self.c_age, self.c_contact, self.c_email, self.c_pin)
+        info = self.bank.create_account(name, int(age), int(phone), email, int(pin))
+        details = "\n".join(f"{k} : {'****' if k == 'pin' else v}" for k, v in info.items())
+        messagebox.showinfo("Bank account created successfully", details)
+        self._clear(self.c_name, self.c_age, self.c_phone, self.c_email, self.c_pin)
 
     # ---------- 2. Deposit ----------
     def _build_deposit(self, nb):
@@ -205,9 +205,9 @@ class BankApp(tk.Tk):
         if amount is None:
             return
         if amount > 10000:
-            return messagebox.showerror("Error", "Sorry, too big an amount (max 10000 per deposit).")
+            return messagebox.showerror("Error", "Sorry, the amount is too much to deposit (max 10000).")
         self.bank.deposit(user, amount)
-        messagebox.showinfo("Success", f"Money deposited successfully.\nNew balance: {user['balance']}")
+        messagebox.showinfo("Success", f"Amount deposited successfully.\nNew balance: {user['balance']}")
         self._clear(self.d_acc, self.d_pin, self.d_amt)
 
     # ---------- 3. Withdraw ----------
@@ -228,7 +228,7 @@ class BankApp(tk.Tk):
         if user["balance"] < amount:
             return messagebox.showerror("Error", "Insufficient funds.")
         self.bank.withdraw(user, amount)
-        messagebox.showinfo("Success", f"Money withdrawn successfully.\nNew balance: {user['balance']}")
+        messagebox.showinfo("Success", f"Amount withdrawn successfully.\nNew balance: {user['balance']}")
         self._clear(self.w_acc, self.w_pin, self.w_amt)
 
     # ---------- 4. Show details ----------
@@ -244,11 +244,7 @@ class BankApp(tk.Tk):
         user = self._login(self.s_acc, self.s_pin)
         if not user:
             return
-        lines = []
-        for k, v in user.items():
-            if k == "pin":
-                v = "****"
-            lines.append(f"{k} -> {v}")
+        lines = [f"{k} : {'****' if k == 'pin' else v}" for k, v in user.items()]
         self.s_out.config(state="normal")
         self.s_out.delete("1.0", tk.END)
         self.s_out.insert(tk.END, "\n".join(lines))
@@ -260,33 +256,29 @@ class BankApp(tk.Tk):
         self.u_acc = self._field(f, "Account Number", 0)
         self.u_pin = self._field(f, "Current PIN", 1, show="*")
         ttk.Label(f, text="Leave a field empty if there is no change.\n"
-                          "Account number and balance cannot be updated.",
+                          "Account number and balance cannot be changed.",
                   foreground="gray").grid(row=2, column=0, columnspan=2, pady=6)
         self.u_name = self._field(f, "New Name", 3)
-        self.u_newpin = self._field(f, "New PIN", 4, show="*")
-        self.u_age = self._field(f, "New Age", 5)
-        self.u_email = self._field(f, "New Email", 6)
-        self.u_contact = self._field(f, "New Contact", 7)
-        ttk.Button(f, text="Update", command=self._update).grid(row=8, column=0, columnspan=2, pady=12)
+        self.u_age = self._field(f, "New Age", 4)
+        self.u_email = self._field(f, "New Email", 5)
+        self.u_newpin = self._field(f, "New PIN", 6, show="*")
+        self.u_phone = self._field(f, "New Contact", 7)
+        ttk.Button(f, text="Update", command=self._update_details).grid(row=8, column=0, columnspan=2, pady=12)
 
-    def _update(self):
+    def _update_details(self):
         user = self._login(self.u_acc, self.u_pin)
         if not user:
             return
 
         changes = {}
         name = self.u_name.get().strip()
-        new_pin = self.u_newpin.get().strip()
         age = self.u_age.get().strip()
         email = self.u_email.get().strip()
-        contact = self.u_contact.get().strip()
+        new_pin = self.u_newpin.get().strip()
+        phone = self.u_phone.get().strip()
 
         if name:
             changes["name"] = name
-        if new_pin:
-            if not self._valid_pin(new_pin):
-                return messagebox.showerror("Error", "New PIN must be exactly 4 digits.")
-            changes["pin"] = int(new_pin)
         if age:
             if not age.isdigit() or int(age) < 18:
                 return messagebox.showerror("Error", "Age must be a number, 18 or above.")
@@ -295,18 +287,22 @@ class BankApp(tk.Tk):
             if "@" not in email:
                 return messagebox.showerror("Error", "Enter a valid email.")
             changes["email"] = email
-        if contact:
-            if not contact.isdigit():
+        if new_pin:
+            if not self._valid_pin(new_pin):
+                return messagebox.showerror("Error", "New PIN must be exactly 4 digits.")
+            changes["pin"] = int(new_pin)
+        if phone:
+            if not phone.isdigit():
                 return messagebox.showerror("Error", "Contact must be digits only.")
-            changes["contact"] = int(contact)
+            changes["Phone"] = int(phone)
 
         if not changes:
             return messagebox.showinfo("No changes", "Nothing to update.")
 
         self.bank.update_details(user, changes)
-        messagebox.showinfo("Success", "Details updated successfully.")
-        self._clear(self.u_acc, self.u_pin, self.u_name, self.u_newpin,
-                    self.u_age, self.u_email, self.u_contact)
+        messagebox.showinfo("Success", "Details got updated successfully.")
+        self._clear(self.u_acc, self.u_pin, self.u_name, self.u_age,
+                    self.u_email, self.u_newpin, self.u_phone)
 
     # ---------- 6. Delete ----------
     def _build_delete(self, nb):
@@ -321,7 +317,7 @@ class BankApp(tk.Tk):
             return
         if messagebox.askyesno("Confirm", "Do you really want to delete your account?"):
             self.bank.delete(user)
-            messagebox.showinfo("Success", "User deleted successfully.")
+            messagebox.showinfo("Success", "User account deleted successfully.")
             self._clear(self.x_acc, self.x_pin)
 
 

@@ -1,213 +1,235 @@
-
 import json
-import random 
+import random
 import string
 
 class Bank:
-    database = "data.json"
-    data = []
-    try: 
-        with open("data.json","r") as fs:
-            data = json.loads(fs.read())
+    database="data.json"
+    data=[]#dummy data
 
-    except Exception as err:
-        print(f"An error occured as {err}")
+    with open("data.json","r") as fs:
+        data=json.loads(fs.read())
+
+
 
     @classmethod
     def __update(cls):
-        with open("data.json", "w") as fs:
+        with open(cls.database,"w") as fs:
             fs.write(json.dumps(Bank.data))
 
-    def __generate_accountno():
-        digits = random.choices(string.digits, k=3)
-        alpha = random.choices(string.ascii_letters, k=2)
-        special = random.choices("!@#$%^&*()",k=2)
-        id = digits + alpha + special
-        random.shuffle(id)
-        return "".join(id)
+    @classmethod
+    def __generate_account(cls):
+        digit=random.choices(string.digits,k=3)
+        alpha=random.choices(string.ascii_letters,k=2)
+        special=random.choices("!@#$%^&*()_",k=1)
+        all=digit+alpha+special
+
+        random.shuffle(all)
+        return "".join(all)
+
+
+
 
     def CreateAccount(self):
-        info = {
-            "name" : input("Enter your name: "),
-            "age"  : int(input("Enter your age: ")),
-            "contact" : int(input("Enter your contact: ")),
-            "email" : input("Enter your email ID: "),
-            "pin" : int(input("Enter your Pin: ")),
-            "accountNo." : Bank.__generate_accountno(),
-            "balance" : 0
-        } 
-        if info["age"] < 18 or len(str(info["pin"])) != 4:
-            print("Bank account cannot be created...")
+        info={
+            "name":input("Enter the name ="),
+            "age":int(input("Enter your age=")),
+            "Phone":int(input("Enter the contact number=")),
+            "email":input("Enter your email id ="),
+            "pin":int(input("Enter the pin=")),
+            "accountNo":Bank.__generate_account(),
+            "balance":0
+               
+        }
+    
+        if info["age"]>18 or len(str(info["pin"]))!=4:
+            print("Bank account cannot be created....") 
+        else:
+            print("Bank account has beem created succesfully")
+
+        for keys ,value in  info.items() :
+            print(f"{keys} :{value}")
+        Bank.data.append(info)
+        Bank.__update()
+        
+    def DepositeMoney(self):
+        accountno=input("Enter the account number=")
+        pin  =int(input("Enter the pin="))
+
+        user=[i for i in Bank.data if i["accountNo"]==accountno and i["pin"]==pin]
+
+        if user==False:
+            print("User do not exists")
 
         else:
-            print("Bank Account Created Sucessfully...")
-            for key , value in info.items():
-                print(f"{key} : {value}")
-            Bank.data.append(info)
-            Bank.__update()
+            amount=int(input("Enter amount to be deposited ="))
+            if amount>10000 or amount<0:
+                print("Sorry the amount is too much to deposit")
 
-
-    def depositeMoney(self):
-        accountNo = input("Enter your account number: ")
-        pin = int(input("Enter your 4 digit pin: "))
-
-        user = []
-        for i in Bank.data:
-            if i["accountNo."] == accountNo and i["pin"] == pin:
-                user.append(i)
-
-        if user == False:
-            print("No such user exists")
-
-        else:
-            amount = int(input("Enter amount to deposit: "))
-
-            if amount > 10000 or amount < 0:
-                print("Sorry too big amount")
-            
             else:
-                user[0]["balance"] += amount 
+                user[0]["balance"]+=amount
                 Bank.__update()
-                print("Money deposited successfully...")
+                print("Amount deposited succesfully")
 
 
     def WithdrawMoney(self):
-        accountNo = input("Enter your account number: ")
-        pin = int(input("Enter your 4 digit pin: "))
+            accountno=input("Enter the account number=")
+            pin  =int(input("Enter the pin="))
     
-        user = []
-        for i in Bank.data:
-            if i["accountNo."] == accountNo and i["pin"] == pin:
-                user.append(i)
+            user=[i for i in Bank.data if i["accountNo"]==accountno and i["pin"]==pin]
     
-        if user == False:
-            print("No such user exists")
+            if user==False:
+                print("User do not exists")
     
-        else:
-            amount = int(input("Enter amount to withdraw: "))
-
-            if user[0]["balance"] < amount:
-                print("Insufficent funds...")
-                
             else:
-                user[0]["balance"] -= amount 
-                Bank.__update()
-                print("Money withdraw successfully...")
+                amount=int(input("Enter amount to withdraw ="))
+                if user[0]["balance"]<amount:
+                    print("Insufficient funds")
+    
+                else:
+                    user[0]["balance"]-=amount
+                    Bank.__update()
+                    print("Amount withdrawn succesfully")
 
     def ShowDetails(self):
-        accountNo = input("Enter your account number: ")
-        pin = int(input("Enter your 4 digit pin: "))
-            
-        user = []
+        accountno=input("Enter the account number=")
+        pin  =int(input("Enter the pin=")) 
+
+        # user=[i for i in Bank.data  if i["accountNo"]==accountno and i["pin"]==pin]
+        # print(user)
+        user=[]
         for i in Bank.data:
-            if i["accountNo."] == accountNo and i["pin"] == pin:
+            if i["accountNo"]==accountno and i["pin"]==pin:
                 user.append(i)
+        if user==False:
+            print("No such user exists")
 
-        for key, value in user[0].items():
-            print(f"{key} -> {value}")
-
-
+        else:
+            for  key,value in user[0].items():
+                print(f"{key} : {value}")
 
     def UpdateDetails(self):
-        accountno = input("Enter you account number: ")
-        pin = int(input("Enter your pin: "))
-
-        user = []
-
+        accountno=input("Enter the account number=")
+        pin  =int(input("Enter the pin=")) 
+                
+                       
+        user=[]
         for i in Bank.data:
-            if i["accountNo."] == accountno and i["pin"] == pin:
-                user.append(i)
-
-        if user == False:
-            print("No such user exists....")
+            if i["accountNo"]==accountno and i["pin"]==pin:
+                    user.append(i)
+        if user==[]:
+            print("No such user exists")
 
         else:
-            print("You cannot update account number and your balance...")
+            print("You cannot change your account number and balance")
 
-            print("Fill the details you want to update and leave it empty if no change")
+            print("Fill the details for change or leave it empty if no change ")
 
-            new_info = {
-                "name" : input("Enter your new name: "),
-                "pin" : input("Enter you new pin: "),
-                "age" : input("Enter you age: "),
-                "email" : input("Enter your new mail: "),
-                "contact": input("Enter your new contact: ")
+            new_info={
+                "name": input("Enter your new name :"),
+                "age":input("Enter your new age :"),
+                "email":input("Enter your updated email:"),
+                "pin":input("ENter your new Pin:"),
+                "Phone":input("Enter your new contact :")
+
             }
+            if new_info["name"]=="":
+                new_info["name"]=user[0]["name"]
 
-            if new_info["name"] == "":
-                new_info["name"] = user[0]["name"]
+            if new_info["age"]=="":
+                new_info["age"]=user[0]["age"]
 
-            if new_info["pin"] == "":
-                new_info["pin"] = user[0]["pin"]
+            if new_info["email"]=="":
+                new_info["email"]=user[0]["email"]
 
-            if new_info["age"] == "":
-                new_info["age"] = user[0]["age"]
+            if new_info["pin"]=="":
+                 new_info["pin"]=user[0]["pin"]
 
-            if new_info["email"] == "":
-                new_info["email"] = user[0]["email"]
+            if new_info["Phone"]=="":
+                new_info["Phone"]=user[0]["Phone"]
 
-            if new_info["contact"] == "":
-                new_info["contact"] = user[0]["contact"]
+            new_info["accountNo"]=user[0]["accountNo"]
+            new_info["balance"]=user[0]["balance"]
+
+            if type(new_info["age"])==str:
+                new_info["age"]=int(new_info["age"])
+
+            if type(new_info["pin"])==str:
+                new_info["pin"]=int(new_info["pin"])
+
+            if type(new_info["Phone"])==str:
+                new_info["Phone"]=int(new_info["Phone"])
+
+            for i in new_info:
+                if new_info[i]==user[0][i]:
+                    continue
+                else:
+                    user[0][i]=new_info[i]
 
 
-            new_info["accountNo."] = user[0]["accountNo."]
-            new_info["balance"] = user[0]["balance"]
-
-            if type(new_info["pin"]) == str:
-                new_info["pin"] = int(new_info["pin"])
-
-            if type(new_info["age"]) == str:
-                new_info["age"] = int(new_info["age"])
-
-            if type(new_info["contact"]) == str:
-                new_info["contact"] = int(new_info["contact"])
-
-            
+            Bank.__update()
+            print("Details got updated succesfully...")
 
 
+
+               
     def DeleteUser(self):
-        accountNo = input("Enter your account number: ")
-        pin = int(input("Enter your 4 digit pin: "))
-            
-        user = []
+        accountno=input("Enter the account number=")
+        pin  =int(input("Enter the pin=")) 
+        
+               
+        user=[]
         for i in Bank.data:
-            if i["accountNo."] == accountNo and i["pin"] == pin:
+            if i["accountNo"]==accountno and i["pin"]==pin:
                 user.append(i)
+        if user==False:
+            print("No such user exists")
 
-        if user == False:
-            print("No such user exists...")
         else:
-            check = input("Do you really want to delete your account (Y/N): ")
-            if check == "N" or check == "n":
+            check=input("Do you really want to delete your account (Y/N)")
+            if check=="N" or check=="n":
                 print("Bypassed")
 
             else:
                 Bank.data.remove(user[0])
+                print("User account deleted succesfully")
                 Bank.__update()
-                print("User deleted successfully")
+                
+
+       
 
 
-print("Press 1 for Creating account")
-print("Press 2 for Depositing money")
-print("Press 3 for withdrawing money")
+
+
+
+
+user=Bank()
+
+
+print("Press 1 for creating a new bank account")
+print("Press 2 for depositing amount")
+print("Press 3 for withdrawing the amount")
 print("Press 4 for showing details")
-print("Press 5 for updating details")
-print("Press 6 for removing records")
+print("Press 5 for updating records")
+print("Press 6 for deleting the records")
 
-user = Bank()
 
-choice = int(input("Enter your choice: "))
-if choice == 1:
+
+choice=int(input("Enter your choice ="))
+if choice==1:
     user.CreateAccount()
+    print(user.data)
 
-if choice == 2:
-    user.depositeMoney()
+if choice==2:
+    user.DepositeMoney()
 
-if choice == 3:
+if choice==3:
     user.WithdrawMoney()
 
-if choice == 4:
+if choice==4:
     user.ShowDetails()
 
-if choice == 6:
+if choice==5:
+    user.UpdateDetails()
+
+if choice==6:
     user.DeleteUser()
